@@ -1,0 +1,57 @@
+{# Макрос с полями книги, общий для форм добавления и редактирования #}
+{% macro book_form_fields(book, form_data, genres, selected_genre_ids, with_cover) %}
+    {% set d = form_data or book %}
+    <div class="mb-3">
+        <label for="title" class="form-label">Название <span class="text-danger">*</span></label>
+        <input type="text" class="form-control" id="title" name="title" required
+               value="{{ d.title if d else '' }}">
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label for="author" class="form-label">Автор <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="author" name="author" required
+                   value="{{ d.author if d else '' }}">
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="publisher" class="form-label">Издательство <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="publisher" name="publisher" required
+                   value="{{ d.publisher if d else '' }}">
+        </div>
+        <div class="col-md-2 mb-3">
+            <label for="year" class="form-label">Год <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" id="year" name="year" required
+                   min="1900" max="2155" value="{{ d.year if d else '' }}">
+        </div>
+        <div class="col-md-2 mb-3">
+            <label for="pages" class="form-label">Объём (стр.) <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" id="pages" name="pages" required
+                   min="1" value="{{ d.pages if d else '' }}">
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label for="genres" class="form-label">Жанры <span class="text-danger">*</span></label>
+        <select class="form-select" id="genres" name="genres" multiple required size="6">
+            {% for genre in genres %}
+            <option value="{{ genre.id }}"
+                {% if genre.id in selected_genre_ids %}selected{% endif %}>
+                {{ genre.name }}
+            </option>
+            {% endfor %}
+        </select>
+        <div class="form-text">Удерживайте Ctrl (Cmd) для выбора нескольких жанров.</div>
+    </div>
+
+    <div class="mb-3">
+        <label for="short_description" class="form-label">Краткое описание <span class="text-danger">*</span></label>
+        <textarea class="form-control" id="short_description" name="short_description" rows="8">{{ d.short_description if d else '' }}</textarea>
+    </div>
+
+    {% if with_cover %}
+    <div class="mb-3">
+        <label for="cover" class="form-label">Обложка <span class="text-danger">*</span></label>
+        <input type="file" class="form-control" id="cover" name="cover" accept="image/*" required>
+    </div>
+    {% endif %}
+{% endmacro %}

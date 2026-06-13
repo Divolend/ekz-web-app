@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Книги — Электронная библиотека{% endblock %}
+
+{% block content %}
+<h2 class="page-heading mb-4">Книги</h2>
+
+{% if books %}
+<div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-4">
+    {% for book in books %}
+    <div class="col">
+        <div class="card book-card">
+            <a href="{{ url_for('books.view', book_id=book.id) }}" class="book-cover-wrap">
+                {% if book.cover %}
+                <img src="{{ url_for('static', filename='images/covers/' + book.cover.filename) }}"
+                     alt="Обложка «{{ book.title }}»">
+                {% else %}
+                <span class="no-cover"><i class="bi bi-image"></i> Нет обложки</span>
+                {% endif %}
+            </a>
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">
+                    <a href="{{ url_for('books.view', book_id=book.id) }}"
+                       class="text-decoration-none text-reset">{{ book.title }}</a>
+                </h5>
+                <div class="mb-2">
+                    {% for genre in book.genres %}
+                        <span class="genre-badge">{{ genre.name }}</span>
+                    {% endfor %}
+                </div>
+                <div class="book-meta mb-2">
+                    <span class="me-2"><i class="bi bi-calendar3"></i> {{ book.year }}</span>
+                    <span class="me-2 rating-star"><i class="bi bi-star-fill"></i> {{ book.average_rating }}</span>
+                    <span><i class="bi bi-chat-left-text"></i> {{ book.reviews_count }}</span>
+                </div>
+                <div class="mt-auto d-flex gap-1">
+                    <a href="{{ url_for('books.view', book_id=book.id) }}"
+                       class="btn btn-sm btn-outline-primary" title="Просмотр">
+                        <i class="bi bi-eye"></i>
+                    </a>
+                    {% if current_user.is_authenticated and current_user.can_edit_books %}
+                    <a href="{{ url_for('books.edit', book_id=book.id) }}"
+                       class="btn btn-sm btn-outline-secondary" title="Редактировать">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    {% endif %}
+                    {% if current_user.is_authenticated and current_user.can_delete_books %}
+                    <button type="button" class="btn btn-sm btn-outline-danger" title="Удалить"
+                            data-bs-toggle="modal" data-bs-target="#deleteModal"
+                            data-book-id="{{ book.id }}" data-book-title="{{ book.title }}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{# --- Пагинация --- #}
+{% if pagination.pages > 1 %}
+<nav aria-label="Навигация по страницам" class="mt-4">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('books.index', page=pagination.prev_num) }}">«</a>
+        </li>
+        {% for p in pagination.iter_pages() %}
+            {% if p %}
+                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('books.index', page=p) }}">{{ p }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('books.index', page=pagination.next_num) }}">»</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<p class="text-muted">Книги отсутствуют.</p>
+{% endif %}
+
+{% if current_user.is_authenticated and current_user.can_delete_books %}
+<div class="mt-4">
+    <a href="{{ url_for('books.create') }}" class="btn btn-success">
+        <i class="bi bi-plus-lg"></i> Добавить книгу
+    </a>
+</div>
+{% endif %}
+
+{# --- Модальное окно удаления --- #}
+{% if current_user.is_authenticated and current_user.can_delete_books %}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" id="deleteForm">
+                <div class="modal-header">
+                    <h5 class="modal-title">Удаление книги</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    Вы уверены, что хотите удалить книгу <strong id="deleteBookTitle"></strong>?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+                    <button type="submit" class="btn btn-danger">Да</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const deleteModal = document.getElementById('deleteModal');
+if (deleteModal) {
+    deleteModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        deleteModal.querySelector('#deleteBookTitle').textContent = button.getAttribute('data-book-title');
+        deleteModal.querySelector('#deleteForm').action = '/books/' + button.getAttribute('data-book-id') + '/delete';
+    });
+}
+</script>
+{% endblock %}

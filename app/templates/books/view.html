@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} — Электронная библиотека{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4 mb-4">
+        {% if book.cover %}
+        <img src="{{ url_for('static', filename='images/covers/' + book.cover.filename) }}"
+             class="book-detail-cover" alt="Обложка книги {{ book.title }}">
+        {% else %}
+        <div class="book-cover-wrap rounded" style="aspect-ratio:3/4;">
+            <span class="no-cover">Нет обложки</span>
+        </div>
+        {% endif %}
+    </div>
+    <div class="col-md-8">
+        <h2 class="page-heading">{{ book.title }}</h2>
+        <p class="mb-1 mt-2">
+            {% for genre in book.genres %}
+                <span class="genre-badge">{{ genre.name }}</span>
+            {% endfor %}
+        </p>
+        <table class="table table-sm mt-3">
+            <tr><th style="width:200px;">Автор</th><td>{{ book.author }}</td></tr>
+            <tr><th>Издательство</th><td>{{ book.publisher }}</td></tr>
+            <tr><th>Год</th><td>{{ book.year }}</td></tr>
+            <tr><th>Объём</th><td>{{ book.pages }} стр.</td></tr>
+            <tr><th>Средняя оценка</th><td>{{ book.average_rating }} ({{ book.reviews_count }} рецензий)</td></tr>
+        </table>
+
+        {% if current_user.is_authenticated and current_user.role_name == 'user' %}
+        <button type="button" class="btn btn-outline-primary"
+                data-bs-toggle="modal" data-bs-target="#addToCollectionModal">
+            <i class="bi bi-bookmark-plus"></i> Добавить в подборку
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<hr>
+<h4>Описание</h4>
+<div class="mb-4">{{ description_html | safe }}</div>
+
+<hr>
+<div class="d-flex justify-content-between align-items-center">
+    <h4 class="mb-0">Рецензии</h4>
+    {% if current_user.is_authenticated and current_user.role_name in ['user', 'moderator', 'admin'] and not user_review %}
+    <a href="{{ url_for('reviews.create', book_id=book.id) }}" class="btn btn-primary">
+        <i class="bi bi-pencil-square"></i> Написать рецензию
+    </a>
+    {% endif %}
+</div>
+
+{% if user_review %}
+<div class="card review-card own my-3">
+    <div class="card-body">
+        <h6 class="card-subtitle mb-2 text-muted">Ваша рецензия — оценка: <span class="rating-star">★ {{ user_review.rating }}</span></h6>
+        <div>{{ render_md(user_review.text) | safe }}</div>
+    </div>
+</div>
+{% endif %}
+
+{% if book.reviews %}
+<div class="mt-3">
+    {% for review in book.reviews %}
+        {% if not user_review or review.id != user_review.id %}
+        <div class="card review-card my-2">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <h6 class="card-subtitle mb-2 text-muted">
+                        {{ review.user.full_name }} — оценка: <span class="rating-star">★ {{ review.rating }}</span>
+                    </h6>
+                    {% if current_user.is_authenticated and current_user.can_edit_books %}
+                    <form method="post" action="{{ url_for('reviews.delete', review_id=review.id) }}"
+                          onsubmit="return confirm('Удалить рецензию?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                <div>{{ render_md(review.text) | safe }}</div>
+                <small class="text-muted">{{ review.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
+            </div>
+        </div>
+        {% endif %}
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-muted mt-3">Рецензий пока нет.</p>
+{% endif %}
+
+{# --- Модальное окно «Добавить в подборку» --- #}
+{% if current_user.is_authenticated and current_user.role_name == 'user' %}
+<div class="modal fade" id="addToCollectionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('collections.add_book') }}">
+                <input type="hidden" name="book_id" value="{{ book.id }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавить в подборку</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    {% if user_collections %}
+                    <label for="collection_id" class="form-label">Выберите подборку</label>
+                    <select class="form-select" id="collection_id" name="collection_id" required>
+                        {% for c in user_collections %}
+                        <option value="{{ c.id }}">{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                    {% else %}
+                    <p class="text-muted mb-0">
+                        У вас пока нет подборок. Создайте их в разделе
+                        <a href="{{ url_for('collections.index') }}">«Мои подборки»</a>.
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    {% if user_collections %}
+                    <button type="submit" class="btn btn-primary">Добавить</button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

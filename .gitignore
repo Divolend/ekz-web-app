@@ -1,0 +1,23 @@
+# Виртуальное окружение
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# База данных (создаётся командой seed.py)
+*.db
+instance/
+
+# Локальные настройки с секретами
+.env
+
+# Сгенерированные обложки (пересоздаются из book_covers/ командой seed.py)
+app/static/images/covers/*
+!app/static/images/covers/.gitkeep
+
+# Системные файлы
+.DS_Store
+*/.DS_Store

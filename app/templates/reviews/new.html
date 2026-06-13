@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Новая рецензия — {{ book.title }}{% endblock %}
+
+{% block content %}
+<h2 class="page-heading mb-4">Рецензия на книгу «{{ book.title }}»</h2>
+
+<form method="post" action="{{ url_for('reviews.create', book_id=book.id) }}">
+    <div class="mb-3 col-md-4">
+        <label for="rating" class="form-label">Оценка</label>
+        <select class="form-select" id="rating" name="rating" required>
+            {% for value, label in rating_options %}
+            <option value="{{ value }}"
+                {% if selected_rating|string == value|string %}selected{% endif %}>
+                {{ value }} — {{ label }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="text" class="form-label">Текст рецензии</label>
+        <textarea class="form-control" id="text" name="text" rows="8">{{ text }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a href="{{ url_for('books.view', book_id=book.id) }}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    new EasyMDE({
+        element: document.getElementById('text'),
+        spellChecker: false,
+        status: false,
+    });
+</script>
+{% endblock %}

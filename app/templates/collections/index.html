@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Мои подборки — Электронная библиотека{% endblock %}
+
+{% block content %}
+<h2 class="page-heading mb-4">Мои подборки</h2>
+
+{% if collections %}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Название</th>
+                <th class="text-center">Количество книг</th>
+                <th class="text-end">Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in collections %}
+            <tr>
+                <td>{{ c.name }}</td>
+                <td class="text-center">{{ c.books_count }}</td>
+                <td class="text-end text-nowrap">
+                    <a href="{{ url_for('collections.view', collection_id=c.id) }}"
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-eye"></i> Просмотр
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                            data-bs-toggle="modal" data-bs-target="#deleteCollectionModal"
+                            data-collection-id="{{ c.id }}" data-collection-name="{{ c.name }}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="text-muted">У вас пока нет подборок.</p>
+{% endif %}
+
+<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#newCollectionModal">
+    <i class="bi bi-plus-lg"></i> Добавить подборку
+</button>
+
+{# --- Модальное окно «Новая подборка» --- #}
+<div class="modal fade" id="newCollectionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('collections.create') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Новая подборка</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="name" class="form-label">Название подборки</label>
+                    <input type="text" class="form-control" id="name" name="name" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Добавить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{# --- Модальное окно удаления подборки --- #}
+<div class="modal fade" id="deleteCollectionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" id="deleteCollectionForm">
+                <div class="modal-header">
+                    <h5 class="modal-title">Удаление подборки</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    Вы уверены, что хотите удалить подборку <strong id="deleteCollectionName"></strong>?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+                    <button type="submit" class="btn btn-danger">Да</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const delCollModal = document.getElementById('deleteCollectionModal');
+if (delCollModal) {
+    delCollModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        delCollModal.querySelector('#deleteCollectionName').textContent = button.getAttribute('data-collection-name');
+        delCollModal.querySelector('#deleteCollectionForm').action =
+            '/collections/' + button.getAttribute('data-collection-id') + '/delete';
+    });
+}
+</script>
+{% endblock %}

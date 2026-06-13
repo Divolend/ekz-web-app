@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ collection.name }} — Мои подборки{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('collections.index') }}">Мои подборки</a></li>
+        <li class="breadcrumb-item active">{{ collection.name }}</li>
+    </ol>
+</nav>
+
+<h2 class="page-heading mb-4">{{ collection.name }}</h2>
+
+{% if collection.books %}
+<div class="row row-cols-1 row-cols-md-3 g-3">
+    {% for book in collection.books %}
+    <div class="col">
+        <div class="card h-100">
+            {% if book.cover %}
+            <img src="{{ url_for('static', filename='images/covers/' + book.cover.filename) }}"
+                 class="card-img-top" style="height:240px;object-fit:cover;" alt="{{ book.title }}">
+            {% endif %}
+            <div class="card-body">
+                <h5 class="card-title">{{ book.title }}</h5>
+                <p class="card-text text-muted small">{{ book.author }}, {{ book.year }}</p>
+            </div>
+            <div class="card-footer bg-white d-flex gap-1">
+                <a href="{{ url_for('books.view', book_id=book.id) }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-eye"></i> Просмотр
+                </a>
+                <form method="post" action="{{ url_for('collections.remove_book', collection_id=collection.id) }}"
+                      onsubmit="return confirm('Убрать книгу «{{ book.title }}» из подборки?');">
+                    <input type="hidden" name="book_id" value="{{ book.id }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Убрать из подборки">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-muted">В этой подборке пока нет книг.</p>
+{% endif %}
+{% endblock %}
