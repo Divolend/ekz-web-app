@@ -80,11 +80,17 @@ def find_cover(number):
     return None
 
 
-def run():
+def run(force=False):
     app = create_app()
     with app.app_context():
-        db.drop_all()
+        if force:
+            db.drop_all()
         db.create_all()
+
+        # Идемпотентность: не перезаполнять, если данные уже есть
+        if db.session.query(Book).count() > 0:
+            print("БД уже заполнена — пропускаю. Для пересоздания: python seed.py --force")
+            return
 
         # --- Роли ---
         admin_role = Role(name="admin", description="Суперпользователь, полный доступ к системе")
@@ -163,4 +169,5 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import sys
+    run(force="--force" in sys.argv)

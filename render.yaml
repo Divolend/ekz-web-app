@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: ekz-web-app
+    runtime: python
+    plan: free
+    # Сборка: ставим зависимости и «запекаем» 15 книг с обложками в образ
+    buildCommand: "pip install -r requirements.txt && python seed.py --force"
+    # Запуск: продакшн-сервер gunicorn слушает порт, выданный Render
+    startCommand: "gunicorn run:app --bind 0.0.0.0:$PORT"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: SECRET_KEY
+        generateValue: true
